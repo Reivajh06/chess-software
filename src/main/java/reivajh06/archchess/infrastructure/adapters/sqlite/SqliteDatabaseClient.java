@@ -1,5 +1,6 @@
 package reivajh06.archchess.infrastructure.adapters.sqlite;
 
+import org.jetbrains.annotations.NotNull;
 import reivajh06.archchess.architecture.domain.model.Player;
 import reivajh06.archchess.architecture.ports.database.UserDatabaseClient;
 import reivajh06.archchess.infrastructure.adapters.sqlite.queries.*;
@@ -27,35 +28,38 @@ public class SqliteDatabaseClient implements UserDatabaseClient {
 
 	public <R> List<R> execute(Query<R> query) {
 		try(Connection connection = DriverManager.getConnection(JDBC_TAG + databasePath)) {
-			Statement statement;
+			try(Statement statement = createStatement(query, connection)) {
 
-			if(!query.params().isEmpty()) {
-				statement = connection.prepareStatement(query.body());
-
-				for(int i = 0; i < query.params().size(); i++) {
-					((PreparedStatement) statement).setObject(i + 1, query.params().get(i));
-				}
-
-				((PreparedStatement) statement).execute();
-			} else {
-				statement = connection.createStatement();
 				statement.execute(query.body());
+
+				return getStatementResult(query, statement);
 			}
+		} catch(SQLException e) {
+			throw new DatabaseException("Error while executing query: %s".formatted(query), e);
+		}
+	}
 
-			ResultSet resultsPointer = statement.getResultSet();
-
+	@NotNull
+	private static <R> List<R> getStatementResult(Query<R> query, Statement statement) throws SQLException {
+		try(ResultSet resultsPointer = statement.getResultSet()) {
 			List<R> resultsList = new ArrayList<>();
 
 			while(resultsPointer != null && resultsPointer.next()) {
 				resultsList.add(query.map(resultsPointer));
 			}
-
-			statement.close();
 			return resultsList;
-
-		} catch(SQLException e) {
-			throw new DatabaseException("Error while executing query: %s".formatted(query), e);
 		}
+	}
+
+	private <R> Statement createStatement(Query<R> query, Connection connection) throws SQLException {
+		if(query.params().isEmpty()) return connection.createStatement();
+
+		PreparedStatement statement = connection.prepareStatement(query.body());
+		for(int i = 0; i < query.params().size(); i++) {
+			statement.setObject(i + 1, query.params().get(i));
+		}
+
+		return statement;
 	}
 
 	@Override
