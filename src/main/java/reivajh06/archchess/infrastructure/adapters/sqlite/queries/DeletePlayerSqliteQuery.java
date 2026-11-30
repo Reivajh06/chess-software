@@ -5,7 +5,6 @@ import reivajh06.archchess.infrastructure.adapters.sqlite.ShaEncoder;
 
 public class DeletePlayerSqliteQuery extends JavalinQuery<Void> {
 
-
 	public DeletePlayerSqliteQuery(Player player) {
 		super("DELETE FROM PLAYERS WHERE USERNAME = ? AND HASH_PASSWORD = ?");
 
