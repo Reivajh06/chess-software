@@ -30,7 +30,9 @@ public class SqliteDatabaseClient implements UserDatabaseClient {
 		try(Connection connection = DriverManager.getConnection(JDBC_TAG + databasePath)) {
 			try(Statement statement = createStatement(query, connection)) {
 
-				statement.execute(query.body());
+				if(statement instanceof PreparedStatement) ((PreparedStatement) statement).execute();
+
+				else statement.execute(query.body());
 
 				return getStatementResult(query, statement);
 			}
