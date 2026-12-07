@@ -7,6 +7,7 @@ out/
 .claude
 .codex
 temp/
+TODO.md
 
 ### IntelliJ IDEA ###
 .idea/modules.xml
