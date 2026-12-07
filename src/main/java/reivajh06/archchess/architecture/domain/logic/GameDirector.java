@@ -113,7 +113,7 @@ public class GameDirector {
 	}
 
 	private void updateStatusOnPromotion(Color promotedColor) {
-		GameStatus gameStatus = session.gameState().status();
+		GameStatus gameStatus = GameConditions.onDraw(session.gameState()) ? GameStatus.DRAW : session.gameState().status();
 		Color rivalColor = Color.rivalColor(promotedColor);
 
 		if(GameConditions.isCheckMate(session.gameState(), rivalColor)) gameStatus = rivalColor == Color.BLACK ? GameStatus.WHITE_WIN : GameStatus.BLACK_WIN;
