@@ -82,15 +82,14 @@ Main libraries (see [pom.xml](pom.xml)): Javalin 7.2.2 (HTTP + static files, Jet
 
 ### The `archchess-plugins` library
 
-The backend depends on a very small library, `archchess.reivajh06:archchess-plugins:1.0`, that defines the `Plugin` interface shared by the backend and the engine plugins. It is **not** on Maven Central and it is not committed here (the repository must not contain `.jar` files), so install it into your local Maven repository once:
+The backend depends on a very small library, `archchess.reivajh06:archchess-plugins:1.0`, that defines the `Plugin` interface shared by the backend and the engine plugins. It is **not** on Maven Central and it is not committed here (the repository must not contain `.jar` files), so install it into your local Maven repository once from [archchess-plugins-library](https://github.com/Reivajh06/archchess-plugins-library):
 
 ```bash
-mvn install:install-file \
-  -Dfile=archchess-plugins-1.0.jar \
-  -DpomFile=archchess-plugins-1.0.pom
+git clone --depth 1 https://github.com/Reivajh06/archchess-plugins-library.git
+mvn -f archchess-plugins-library/pom.xml -DskipTests install
 ```
 
-Both files are vendored in the `lib/archchess/reivajh06/archchess-plugins/1.0/` folder of each plugin project (`archchess-stockfish-plugin`, `archchess-ollama-plugin`).
+Alternatively, if you already cloned one of the plugin repositories (`archchess-stockfish-plugin`, `archchess-ollama-plugin`), both files are vendored in `lib/archchess/reivajh06/archchess-plugins/1.0/` and can be installed with `mvn install:install-file -Dfile=archchess-plugins-1.0.jar -DpomFile=archchess-plugins-1.0.pom`.
 
 ---
 
@@ -100,7 +99,7 @@ Both files are vendored in the `lib/archchess/reivajh06/archchess-plugins/1.0/` 
 
 ```bash
 mvn -DskipTests package        # compile + thin jar in target/
-mvn test                       # 90 backend tests
+mvn test                       # 102 backend tests
 ```
 
 ### Run the backend (and the frontend: it is served by the backend)
@@ -438,7 +437,7 @@ When a move is **played**, the backend validates it against that same pipeline a
 sequenceDiagram
     autonumber
     participant F as Frontend
-    participant E as PostMovePiece
+    participant E as MovePieceOperator
     participant S as GameSession
     participant D as GameDirector
     participant L as Datalake
@@ -517,7 +516,7 @@ Where FEN is used:
 sequenceDiagram
     autonumber
     participant F as Frontend
-    participant E as GetRequestMove
+    participant E as RequestMoveOperator
     participant P as Plugin (engine)
     participant D as GameDirector
     participant L as Datalake
@@ -558,7 +557,7 @@ flowchart LR
     EP["Endpoints"] -->|"publish(Event)"| PUB["EventPublisher"]
     PUB -->|"append one JSON line"| FS[("temp/datalake/<br/>EventName/yyyy-MM-dd.jsonl")]
     FS -->|"read + deserialize"| RD["EventReader"]
-    RD --> H["GetSessionsHistory<br/>GET /api/history"]
+    RD --> H["SessionsHistoryOperator<br/>GET /api/history"]
     H --> FE["Frontend: history + replay"]
 ```
 
@@ -818,10 +817,11 @@ node --test src/test/frontend/*.test.mjs      # frontend
 | `ChessRulesTest`, `MoveValidationTest` | 27 | Piece movement, move conditions, illegal moves |
 | `GameDirectorCastlingTest` | 12 | Castling rules and rights |
 | `GameSimulationTest` | 37 | Full games: mates, stalemate, draws, en passant, promotion |
+| `PromotionStatusTest` | 12 | Check, checkmate, and status updates on pawn promotion |
 | `FenParserTest` | 5 | FEN generation and parsing |
 | `ChessTestSupportTest` | 9 | Test helpers |
-| **Backend total** | **90** | **All passing** (`mvn clean package`, `BUILD SUCCESS`, run 2026-11-17) |
-| Frontend (`src/test/frontend`) | 146 | **All passing** (run 2026-11-17) |
+| **Backend total** | **102** | **All passing** (`mvn clean test`, `BUILD SUCCESS`, run 2026-12-13) |
+| Frontend (`src/test/frontend`) | 146 | **All passing** (run 2026-12-13) |
 
 The Alfi mode was also checked by playing full games in the browser against the Stockfish plugin: reveal, double moves, dodges, the board flip, and both endings (Alfi wins / the player wins).
 
